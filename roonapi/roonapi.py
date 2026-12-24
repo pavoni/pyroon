@@ -49,13 +49,9 @@ class RoonApi:  # pylint: disable=too-many-instance-attributes, too-many-lines
     _port = None
     _token = None
     _exit = False
-    _zones = {}
-    _outputs = {}
-    _state_callbacks = []
     ready = False
 
     _volume_controls_request_id = None
-    _volume_controls = {}
 
     @property
     def token(self):
@@ -79,12 +75,12 @@ class RoonApi:  # pylint: disable=too-many-instance-attributes, too-many-lines
 
     @property
     def zones(self):
-        """Return All zones as a dict."""
+        """Return All zones as a dict. Don't keep it: it can be replaced by a new one."""
         return self._zones
 
     @property
     def outputs(self):
-        """All outputs, returned as dict."""
+        """All outputs, returned as dict. Don't keep it: it can be replaced by a new one."""
         return self._outputs
 
     def zone_by_name(self, zone_name):
@@ -790,6 +786,10 @@ class RoonApi:  # pylint: disable=too-many-instance-attributes, too-many-lines
         """
         self._appinfo = appinfo
         self._token = token
+        self._zones = {}
+        self._outputs = {}
+        self._state_callbacks = []
+        self._volume_controls = {}
 
         if not appinfo or not isinstance(appinfo, dict):
             raise RoonApiException("Appinfo missing or in incorrect format")
@@ -880,6 +880,20 @@ class RoonApi:  # pylint: disable=too-many-instance-attributes, too-many-lines
         # set flag that we're fully initialized (used for blocking init)
         self.ready = True
 
+    def _forget_missing(self, state_key, state_values):
+        """
+        Drop the zones or outputs that are not in a full list.
+
+        A full list comes with each (re)subscription. Nothing is sent for zones that
+        vanished while we were disconnected.
+        """
+        if state_key == "zones":
+            live = {zone["zone_id"] for zone in state_values}
+            self._zones = {k: v for k, v in self._zones.items() if k in live}
+        elif state_key == "outputs":
+            live = {output["output_id"] for output in state_values}
+            self._outputs = {k: v for k, v in self._outputs.items() if k in live}
+
     # pylint: disable=too-many-branches
     def _on_state_change(self, msg):
         """Process messages we receive from the roon websocket into a more usable format."""
@@ -890,6 +904,7 @@ class RoonApi:  # pylint: disable=too-many-instance-attributes, too-many-lines
             LOGGER.debug("_on_state_change %s", state_key)
             changed_ids = []
             filter_keys = []
+            self._forget_missing(state_key, state_values)
             if state_key in [
                 "zones_seek_changed",
                 "zones_changed",
