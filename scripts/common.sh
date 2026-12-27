@@ -1,5 +1,5 @@
 VENV_DIR=".venv"
-PYTHON_BIN="python3"
+PYTHON_BIN="python3.14"
 LINT_PATHS="./roonapi"
 
 function assertPython() {
