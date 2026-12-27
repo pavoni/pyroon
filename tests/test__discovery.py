@@ -7,7 +7,6 @@ import os.path
 
 from roonapi import RoonApi, RoonDiscovery
 
-
 appinfo = {
     "extension_id": "python_roon_test",
     "display_name": "Python library for Roon",

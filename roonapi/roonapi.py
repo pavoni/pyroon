@@ -945,8 +945,7 @@ class RoonApi:  # pylint: disable=too-many-instance-attributes, too-many-lines
                     continue
                 try:
                     callback(event, changed_ids)
-                # pylint: disable=broad-except
-                except Exception:
+                except Exception:  # pylint: disable=broad-exception-caught
                     LOGGER.exception("Error while executing callback!")
 
     def _get_outputs(self):
@@ -1013,6 +1012,7 @@ class RoonApi:  # pylint: disable=too-many-instance-attributes, too-many-lines
                     self._server_setup(self._host, self._port)
             time.sleep(2)
 
+    # pylint: disable=too-many-positional-arguments
     def register_volume_control(
         self,
         control_key,
